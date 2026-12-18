@@ -10,3 +10,16 @@ GROUP BY order_id
 HAVING COUNT(*) > 1
 ORDER BY qtd_avaliacoes DESC
 LIMIT 10;
+
+-- Quantos pedidos atrasaram?
+select atrasado, count(*) as pedidos
+from tratado.pedidos
+group by atrasado;
+
+-- Taxa de atraso (só pedidos com data de entrega)
+SELECT
+    COUNT(*) FILTER (WHERE atrasado)                 AS atrasados,
+    COUNT(atrasado)                                  AS entregues,
+    ROUND(100.0 * COUNT(*) FILTER (WHERE atrasado)
+          / COUNT(atrasado), 1)                      AS taxa_atraso_pct
+FROM tratado.pedidos;
