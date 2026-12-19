@@ -38,3 +38,31 @@ FROM tratado.pedidos p
 join tratado.avaliacoes_pedido a ON a.order_id = p.order_id
 WHERE p.atrasado IS NOT NULL
 GROUP BY p.atrasado;
+
+
+-- Taxa de atraso por estado do cliente
+SELECT
+    c.customer_state AS estado,
+    COUNT(p.atrasado) AS entregues,
+    COUNT(*) FILTER (WHERE p.atrasado) AS atrasados,
+    ROUND(100.0 * COUNT(*) FILTER (WHERE p.atrasado)
+        / COUNT(p.atrasado), 1) AS taxa_atraso_pct
+FROM tratado.pedidos p
+JOIN bruto.clientes c ON c.customer_id = p.customer_id
+WHERE p.atrasado IS NOT NULL
+GROUP BY c.customer_state
+ORDER BY taxa_atraso_pct DESC;
+
+-- Taxa de atraso por estado (só estados com 500+ pedidos entregues)
+SELECT
+    c.customer_state                                AS estado,
+    COUNT(p.atrasado)                               AS entregues,
+    COUNT(*) FILTER (WHERE p.atrasado)              AS atrasados,
+    ROUND(100.0 * COUNT(*) FILTER (WHERE p.atrasado)
+          / COUNT(p.atrasado), 1)                   AS taxa_atraso_pct
+FROM tratado.pedidos p
+JOIN bruto.clientes c ON c.customer_id = p.customer_id
+WHERE p.atrasado IS NOT NULL
+GROUP BY c.customer_state
+HAVING COUNT(p.atrasado) >= 500
+ORDER BY taxa_atraso_pct DESC;
