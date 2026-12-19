@@ -66,3 +66,11 @@ WHERE p.atrasado IS NOT NULL
 GROUP BY c.customer_state
 HAVING COUNT(p.atrasado) >= 500
 ORDER BY taxa_atraso_pct DESC;
+
+-- Pedidos que NÃO aparecem em itens (por status)
+SELECT p.order_status, COUNT(*) AS pedidos
+FROM tratado.pedidos p
+LEFT JOIN tratado.frete_pedido f ON f.order_id = p.order_id
+WHERE f.order_id IS NULL
+GROUP BY p.order_status
+ORDER BY pedidos DESC;
