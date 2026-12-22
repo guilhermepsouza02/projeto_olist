@@ -74,3 +74,55 @@ LEFT JOIN tratado.frete_pedido f ON f.order_id = p.order_id
 WHERE f.order_id IS NULL
 GROUP BY p.order_status
 ORDER BY pedidos DESC;
+
+-- Prova: cada tabela tratada tem 1 linha por pedido?
+SELECT 'pedidos' AS tabela, COUNT(*) AS linhas, COUNT(DISTINCT order_id) AS pedidos FROM tratado.pedidos
+UNION ALL
+SELECT 'avaliacoes', COUNT(*), COUNT(DISTINCT order_id) FROM tratado.avaliacoes_pedido
+UNION ALL
+SELECT 'frete', COUNT(*), COUNT(DISTINCT order_id) FROM tratado.frete_pedido;
+
+-- Nota média de atraso por faixa de % de frete (pedidos entregues e avaliados)
+SELECT
+    CASE
+        WHEN f.pct_frete <10 THEN  '1) até 10%'
+        WHEN f.pct_frete <20 THEN  '2) 10 a 20%'
+        WHEN f.pct_frete <30 THEN  '3) 20 a 30%'
+        WHEN f.pct_frete <50 THEN  '4) 30 a 50%'
+        WHEN f.pct_frete <100 THEN '5) 50 a 100%'
+        WHEN f.pct_frete <200 THEN '6) 100 a 200%'
+        ELSE                      '7) acima de 200%'
+    END AS faixa_frete,
+    COUNT(*) AS pedidos,
+       ROUND(AVG(a.nota_media), 2) AS nota_media,
+       ROUND(100.0 * COUNT(*) FILTER (WHERE p.atrasado)
+            / COUNT(*), 1) AS taxa_atraso_pct
+FROM tratado.pedidos p
+JOIN tratado.frete_pedido f ON f.order_id=p.order_id
+JOIN tratado.avaliacoes_pedido a ON a.order_id = p.order_id
+WHERE p.atrasado IS NOT NULL
+GROUP BY faixa_frete
+ORDER BY faixa_frete;
+
+-- O mesmo do anterior, porém com pedidos no prazo.
+SELECT
+    CASE
+        WHEN f.pct_frete <10 THEN  '1) até 10%'
+        WHEN f.pct_frete <20 THEN  '2) 10 a 20%'
+        WHEN f.pct_frete <30 THEN  '3) 20 a 30%'
+        WHEN f.pct_frete <50 THEN  '4) 30 a 50%'
+        WHEN f.pct_frete <100 THEN '5) 50 a 100%'
+        WHEN f.pct_frete <200 THEN '6) 100 a 200%'
+        ELSE                      '7) acima de 200%'
+    END AS faixa_frete,
+    COUNT(*) AS pedidos,
+       ROUND(AVG(a.nota_media), 2) AS nota_media,
+       ROUND(100.0 * COUNT(*) FILTER (WHERE p.atrasado)
+            / COUNT(*), 1) AS taxa_atraso_pct
+FROM tratado.pedidos p
+JOIN tratado.frete_pedido f ON f.order_id=p.order_id
+JOIN tratado.avaliacoes_pedido a ON a.order_id = p.order_id
+WHERE p.atrasado = FALSE -- só pedidos no prazo
+GROUP BY faixa_frete
+ORDER BY faixa_frete;
+        
